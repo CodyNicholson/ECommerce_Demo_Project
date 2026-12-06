@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useCart } from "./cart";
 import { toggleWishlist } from "@/app/actions";
+import { useAnalytics } from "./analytics";
 
 export function CartBadge() {
   const { count, ready } = useCart();
@@ -69,7 +70,8 @@ export function AddToCartButton({ product, withQuantity = false }: { product: Ad
   );
 }
 
-export function WishlistButton({ productId, initiallySaved, signedIn }: { productId: number; initiallySaved: boolean; signedIn: boolean }) {
+export function WishlistButton({ productId, price, initiallySaved, signedIn }: { productId: number; price?: number; initiallySaved: boolean; signedIn: boolean }) {
+  const analytics = useAnalytics();
   const [saved, setSaved] = useState(initiallySaved);
   const [pending, start] = useTransition();
   if (!signedIn)
@@ -87,6 +89,8 @@ export function WishlistButton({ productId, initiallySaved, signedIn }: { produc
           setSaved(next);
           const res = await toggleWishlist(productId, next);
           if (res.error) setSaved(!next);
+          else if (next) analytics.track("wishlist_add", price !== undefined ? { productId, price } : { productId });
+          else analytics.track("wishlist_remove", { productId });
         })
       }
       className="text-sm font-medium text-stone-700 hover:text-red-700"

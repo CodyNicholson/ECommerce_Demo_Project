@@ -17,6 +17,9 @@ services:
       - ecommerce_demo_pg:/var/lib/postgresql/data
       - ./EcommerceDIL/Database/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./EcommerceDIL/Database/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      - ./EcommerceDIL/Database/03_analytics.sql:/docker-entrypoint-initdb.d/03_analytics.sql:ro
+      - ./EcommerceDIL/Database/04_users.sql:/docker-entrypoint-initdb.d/04_users.sql:ro
+      - ./EcommerceDIL/Database/05_analytics_demo_data.sql:/docker-entrypoint-initdb.d/05_analytics_demo_data.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ecommerce -d ecommerce_demo"]
       interval: 5s
@@ -46,7 +49,10 @@ services:
 
   web:
     profiles: ["full"]
-    build: ./EcommerceWebApp
+    # Repository root as context: the image also builds the local EcomAnalyticsLib package
+    build:
+      context: .
+      dockerfile: EcommerceWebApp/Dockerfile
     container_name: ecommerce-demo-web
     environment:
       DIL_API_URL: "http://dil:8080"

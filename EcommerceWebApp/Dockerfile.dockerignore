@@ -1,0 +1,15 @@
+# Ignore rules for EcommerceWebApp/Dockerfile, whose build context is the repository root.
+# (BuildKit reads <Dockerfile>.dockerignore in place of the context's .dockerignore.)
+
+# Only the web app and the analytics library are needed
+*
+!EcommerceWebApp/
+!EcomAnalyticsLib/
+
+**/node_modules
+**/.next
+**/dist
+**/*.tgz
+**/.env*
+!**/.env.example
+**/.DS_Store

@@ -12,12 +12,16 @@ import type {
   Promotion,
   PromotionValidation,
   Review,
+  SessionUser,
+  AnalyticsOverview,
   Store,
 } from "./types";
 
 // Server-side client for the EcommerceDIL web controller. The browser never talks to the
 // DIL directly: pages and server actions call it from the Next.js server.
 const BASE_URL = process.env.DIL_API_URL ?? "http://localhost:5080";
+const WEB_PREFIX = "/api/web/v1";
+const ANALYTICS_PREFIX = "/api/analytics/v1";
 
 export class ApiError extends Error {
   constructor(
@@ -28,10 +32,10 @@ export class ApiError extends Error {
   }
 }
 
-async function dil<T>(path: string, init?: RequestInit): Promise<T> {
+async function dil<T>(path: string, init?: RequestInit, prefix = WEB_PREFIX): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${BASE_URL}/api/web/v1${path}`, {
+    res = await fetch(`${BASE_URL}${prefix}${path}`, {
       ...init,
       cache: "no-store",
       headers: { "Content-Type": "application/json", Accept: "application/json", ...init?.headers },
@@ -81,7 +85,9 @@ export const api = {
   validatePromotion: (code: string, subtotal: number) =>
     dil<PromotionValidation>("/promotions/validate", { method: "POST", body: JSON.stringify({ code, subtotal }) }),
 
-  login: (email: string) => dil<Customer>("/customers/login", { method: "POST", body: JSON.stringify({ email }) }),
+  /** Demo sign-in by email: customers, employees and admins. */
+  userLogin: (email: string) => dil<SessionUser>("/users/login", { method: "POST", body: JSON.stringify({ email }) }),
+  sessionUser: (userId: number) => dil<SessionUser>(`/users/${userId}`),
   customer: (id: number) => dil<Customer>(`/customers/${id}`),
   loyalty: (id: number) => dil<Loyalty>(`/customers/${id}/loyalty`),
   orders: (id: number, page = 1, channel?: string, pageSize = 10) =>
@@ -91,4 +97,10 @@ export const api = {
   addToWishlist: (id: number, productId: number) => dil<void>(`/customers/${id}/wishlist/${productId}`, { method: "PUT" }),
   removeFromWishlist: (id: number, productId: number) => dil<void>(`/customers/${id}/wishlist/${productId}`, { method: "DELETE" }),
   placeOrder: (body: unknown) => dil<OrderDetail>("/orders", { method: "POST", body: JSON.stringify(body) }),
+
+  /** Behavioral events (already validated by /api/analytics) go to the DIL's channel-neutral analytics API. */
+  ingestAnalytics: (batch: { events: unknown[] }) =>
+    dil<{ received: number; stored: number; duplicates: number }>("/events", { method: "POST", body: JSON.stringify(batch) }, ANALYTICS_PREFIX),
+  /** Aggregates for the staff dashboard; search terms need at least two sessions before they are shown. */
+  analyticsOverview: (days: number) => dil<AnalyticsOverview>(`/reports/overview${qs({ days })}`, undefined, ANALYTICS_PREFIX),
 };

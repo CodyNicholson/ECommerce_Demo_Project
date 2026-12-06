@@ -52,7 +52,7 @@ export default async function Home() {
 
       <section>
         <SectionHeading title="Staff picks" href="/products?sort=featured" />
-        <ProductGrid products={featured} />
+        <ProductGrid products={featured} list={{ listId: "home:featured", listName: "Featured" }} />
       </section>
 
       {promotions.length > 0 && (
@@ -69,12 +69,12 @@ export default async function Home() {
 
       <section>
         <SectionHeading title="Biggest markdowns" href="/products?onSale=true" />
-        <ProductGrid products={deals} />
+        <ProductGrid products={deals} list={{ listId: "home:deals", listName: "Deals" }} />
       </section>
 
       <section>
         <SectionHeading title="Best sellers online" href="/products?sort=best_selling" />
-        <ProductGrid products={bestSellers} />
+        <ProductGrid products={bestSellers} list={{ listId: "home:best_sellers", listName: "Best sellers" }} />
       </section>
     </div>
   );

@@ -32,6 +32,9 @@ services:
       # Schema and seed data load only when the pgdata volume is first created
       - ./EcommerceDIL/Database/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./EcommerceDIL/Database/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      - ./EcommerceDIL/Database/03_analytics.sql:/docker-entrypoint-initdb.d/03_analytics.sql:ro
+      - ./EcommerceDIL/Database/04_users.sql:/docker-entrypoint-initdb.d/04_users.sql:ro
+      - ./EcommerceDIL/Database/05_analytics_demo_data.sql:/docker-entrypoint-initdb.d/05_analytics_demo_data.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ecommerce -d ecommerce_demo"]
       interval: 5s
@@ -94,7 +97,10 @@ services:
       - app-net
 
   web:
-    build: ./EcommerceWebApp
+    # Repository root as context: the image also builds the local EcomAnalyticsLib package
+    build:
+      context: .
+      dockerfile: EcommerceWebApp/Dockerfile
     image: ecommerce-demo-web:latest
     container_name: ecommerce-demo-prod-web
     # The image's default user is root; the standalone server needs no privileges

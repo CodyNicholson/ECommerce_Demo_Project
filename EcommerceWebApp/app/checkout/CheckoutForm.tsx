@@ -6,13 +6,16 @@ import { useState, useTransition } from "react";
 import { useCart } from "@/components/cart";
 import { checkPromotion, placeOrder, type CheckoutPayload } from "@/app/actions";
 import { money } from "@/lib/format";
+import { useAnalytics } from "@/components/analytics";
+import { useTrackOnce } from "ecom-analytics-lib/react";
 import type { Customer, PromotionValidation, Store } from "@/lib/types";
 
 const FREE_SHIPPING = 75;
 const STANDARD_SHIPPING = 7.99;
 
 export default function CheckoutForm({ customer, stores }: { customer: Customer; stores: Store[] }) {
-  const { lines, subtotal, ready, clear } = useCart();
+  const { lines, subtotal, count, ready, clear } = useCart();
+  const analytics = useAnalytics();
   const router = useRouter();
   const [fulfillment, setFulfillment] = useState<CheckoutPayload["fulfillmentType"]>("SHIP_TO_HOME");
   const [addressId, setAddressId] = useState(customer.addresses.find((a) => a.isDefault)?.addressId ?? customer.addresses[0]?.addressId);
@@ -23,6 +26,21 @@ export default function CheckoutForm({ customer, stores }: { customer: Customer;
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+
+  useTrackOnce(
+    "checkout_start",
+    ready && lines.length > 0 ? { items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, price: l.price })), cartValue: subtotal, itemCount: count } : null,
+    "checkout_start",
+  );
+
+  const chooseFulfillment = (type: CheckoutPayload["fulfillmentType"], pickupStoreId = storeId) => {
+    setFulfillment(type);
+    analytics.track("fulfillment_selected", type === "BUY_ONLINE_PICKUP_IN_STORE" && pickupStoreId ? { fulfillmentType: type, pickupStoreId } : { fulfillmentType: type });
+  };
+  const choosePayment = (method: CheckoutPayload["paymentMethod"]) => {
+    setPayment(method);
+    analytics.track("payment_method_selected", { paymentMethod: method });
+  };
 
   if (!ready) return <p className="text-stone-500">Loading…</p>;
   if (lines.length === 0)
@@ -39,6 +57,7 @@ export default function CheckoutForm({ customer, stores }: { customer: Customer;
     start(async () => {
       const result = await checkPromotion(promoInput, subtotal);
       setPromo(result);
+      analytics.track("promo_code_applied", { code: promoInput.slice(0, 40), valid: result.isValid, discountAmount: result.discountAmount, freeShipping: result.freeShipping });
     });
 
   const submit = () =>
@@ -54,7 +73,14 @@ export default function CheckoutForm({ customer, stores }: { customer: Customer;
         cardLast4: payment === "CREDIT_CARD" || payment === "DEBIT_CARD" ? "4242" : undefined,
         notes,
       });
-      if (result.error) return setError(result.error);
+      if (result.error) {
+        analytics.track("checkout_error", { step: "place_order", message: result.error });
+        return setError(result.error);
+      }
+      if (result.purchase) {
+        analytics.track("order_completed", result.purchase);
+        void analytics.flush(); // send now: the next page may be a full navigation
+      }
       clear();
       router.push(`/account/orders/${result.orderNumber}?placed=1`);
     });
@@ -71,14 +97,14 @@ export default function CheckoutForm({ customer, stores }: { customer: Customer;
           <h2 className="mb-3 text-lg font-semibold">1. Delivery</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={option(fulfillment === "SHIP_TO_HOME")}>
-              <input type="radio" checked={fulfillment === "SHIP_TO_HOME"} onChange={() => setFulfillment("SHIP_TO_HOME")} />
+              <input type="radio" checked={fulfillment === "SHIP_TO_HOME"} onChange={() => chooseFulfillment("SHIP_TO_HOME")} />
               <span>
                 <span className="font-medium">🚚 Ship to me</span>
                 <span className="block text-sm text-stone-600">Free over $75, otherwise $7.99</span>
               </span>
             </label>
             <label className={option(fulfillment === "BUY_ONLINE_PICKUP_IN_STORE")}>
-              <input type="radio" checked={fulfillment === "BUY_ONLINE_PICKUP_IN_STORE"} onChange={() => setFulfillment("BUY_ONLINE_PICKUP_IN_STORE")} />
+              <input type="radio" checked={fulfillment === "BUY_ONLINE_PICKUP_IN_STORE"} onChange={() => chooseFulfillment("BUY_ONLINE_PICKUP_IN_STORE")} />
               <span>
                 <span className="font-medium">🏬 Pick up in store</span>
                 <span className="block text-sm text-stone-600">Free · usually ready in 2 hours</span>
@@ -102,7 +128,11 @@ export default function CheckoutForm({ customer, stores }: { customer: Customer;
                 ))}
               </div>
             ) : (
-              <select value={storeId ?? ""} onChange={(e) => setStoreId(Number(e.target.value))} className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-sm">
+              <select value={storeId ?? ""} onChange={(e) => {
+                  const id = Number(e.target.value);
+                  setStoreId(id);
+                  chooseFulfillment("BUY_ONLINE_PICKUP_IN_STORE", id);
+                }} className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-sm">
                 {stores.map((s) => (
                   <option key={s.locationId} value={s.locationId}>
                     {s.name} — {s.addressLine1}, {s.city}
@@ -125,7 +155,7 @@ export default function CheckoutForm({ customer, stores }: { customer: Customer;
               ] as const
             ).map(([value, label, hint]) => (
               <label key={value} className={option(payment === value)}>
-                <input type="radio" checked={payment === value} onChange={() => setPayment(value)} />
+                <input type="radio" checked={payment === value} onChange={() => choosePayment(value)} />
                 <span>
                   <span className="font-medium">{label}</span>
                   <span className="block text-sm text-stone-600">{hint}</span>

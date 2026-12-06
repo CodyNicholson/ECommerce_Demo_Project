@@ -9,4 +9,10 @@ object ApiRoutes {
     const val WEB_V1 = "/api/web/v1"
     const val MOBILE_V1 = "/api/mobile/v1"
     const val INSTORE_V1 = "/api/instore/v1"
+
+    /** Channel-neutral: behavioral events from every point of sale land here. */
+    const val ANALYTICS_V1 = "/api/analytics/v1"
+
+    /** Internal administration (users and roles). Never called by a storefront. */
+    const val ADMIN_V1 = "/api/admin/v1"
 }

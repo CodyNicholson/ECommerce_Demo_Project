@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
-import { getCustomerId } from "@/lib/session";
+import { requireCustomerId } from "@/lib/session";
 import ProductImage from "@/components/ProductImage";
 import { ChannelBadge, StatusBadge } from "@/components/ui";
 import { date, dateTime, fulfillmentLabel, money, titleCase } from "@/lib/format";
@@ -14,9 +14,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function OrderPage({ params, searchParams }: Props) {
-  const customerId = await getCustomerId();
   const { orderNumber } = await params;
-  if (!customerId) redirect(`/account/login?next=/account/orders/${orderNumber}`);
+  const customerId = await requireCustomerId(`/account/orders/${orderNumber}`);
   const { placed } = await searchParams;
   const order = await api.order(customerId, orderNumber).catch((e) => {
     if (e instanceof ApiError && e.status === 404) notFound();

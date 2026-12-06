@@ -4,11 +4,18 @@ import Link from "next/link";
 import { useCart } from "@/components/cart";
 import ProductImage from "@/components/ProductImage";
 import { money } from "@/lib/format";
+import { useTrackOnce } from "ecom-analytics-lib/react";
 
 const FREE_SHIPPING = 75;
 
 export default function CartPage() {
-  const { lines, subtotal, ready, setQuantity, remove } = useCart();
+  const { lines, subtotal, count, ready, setQuantity, remove } = useCart();
+  // One cart_view per visit to the page with a non-empty cart (not on every quantity change).
+  useTrackOnce(
+    "cart_view",
+    ready && lines.length > 0 ? { items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, price: l.price })), cartValue: subtotal, itemCount: count } : null,
+    "cart_view",
+  );
 
   if (!ready) return <p className="text-stone-500">Loading your cart…</p>;
   if (lines.length === 0)

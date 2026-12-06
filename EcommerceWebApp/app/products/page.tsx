@@ -3,6 +3,7 @@ import Link from "next/link";
 import { api, type ProductSearch } from "@/lib/api";
 import { ProductGrid } from "@/components/ProductCard";
 import { Pagination } from "@/components/ui";
+import { TrackSearch } from "ecom-analytics-lib/react";
 
 export const metadata: Metadata = { title: "Shop" };
 
@@ -41,6 +42,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   };
 
   const activeCategory = categories.flatMap((c) => [c, ...c.children]).find((c) => c.slug === query.category);
+  // Analytics: what was searched, with which filters, and whether the catalog had anything.
+  const filters = Object.fromEntries(
+    (["category", "brand", "minPrice", "maxPrice", "onSale"] as const).filter((k) => query[k]).map((k) => [k, String(query[k])]),
+  );
+  const listId = query.search ? "search" : query.onSale === "true" ? "deals" : query.category ? `category:${query.category}` : "all";
+
   const heading = query.search ? `Results for “${query.search}”` : query.onSale === "true" ? "Deals" : activeCategory?.name ?? "All products";
 
   return (
@@ -110,6 +117,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       </aside>
 
       <section>
+        {query.search && <TrackSearch query={query.search} resultCount={result.totalCount} filters={filters} sort={query.sort} page={result.page} />}
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-3xl font-semibold tracking-tight">{heading}</h1>
@@ -132,7 +140,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             No products match those filters. <Link href="/products" className="text-emerald-800 underline">Browse everything</Link>.
           </div>
         ) : (
-          <ProductGrid products={result.items} />
+          <ProductGrid products={result.items} list={{ listId, listName: query.search ? "Search results" : heading, page: result.page, sort: query.sort }} />
         )}
         <Pagination page={result.page} totalPages={result.totalPages} hrefFor={(p) => hrefWith({ page: p })} />
       </section>

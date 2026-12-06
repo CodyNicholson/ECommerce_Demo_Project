@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { api } from "@/lib/api";
-import { getCustomerId } from "@/lib/session";
+import { requireCustomerId } from "@/lib/session";
 import { signOut } from "@/app/actions";
 import { ProductGrid } from "@/components/ProductCard";
 import { ChannelBadge, SectionHeading, StatusBadge } from "@/components/ui";
@@ -18,8 +17,7 @@ const tierStyles: Record<string, string> = {
 };
 
 export default async function AccountPage() {
-  const customerId = await getCustomerId();
-  if (!customerId) redirect("/account/login");
+  const customerId = await requireCustomerId("/account");
   const [customer, loyalty, orders, wishlist] = await Promise.all([
     api.customer(customerId),
     api.loyalty(customerId),

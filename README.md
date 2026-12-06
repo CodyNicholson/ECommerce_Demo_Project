@@ -9,7 +9,7 @@ A realistic, end-to-end retail demo for a fictional company that sells through *
 | 🏬 Physical stores (POS registers) | *register software not built — backend only* | `InStoreController` → `/api/instore/v1/stores/{storeId}/*` |
 
 ```
- EcommerceWebApp (Next.js, :3001) ──┐
+ EcommerceWebApp (Next.js, :3001) ──┐   (+ EcomAnalyticsLib: shopping-behavior events → /api/analytics → DIL)
  Mobile app  (iOS / Android)  ──────┼──►  EcommerceDIL (Kotlin + Spring Boot, :5080) ──►  PostgreSQL (:5434, schema "shop")
  Store registers (POS)  ────────────┘     Web / Mobile / InStore controllers
                                            shared OrderService (pricing, tax, inventory, loyalty)
@@ -63,8 +63,14 @@ cd EcommerceDIL && ./gradlew bootRun                  # API on http://localhost:
 ```
 
 ```bash
+cd EcomAnalyticsLib && npm install && npm run build   # analytics library (the web app installs the built copy)
+```
+
+```bash
 cd EcommerceWebApp && npm install && npm run dev       # storefront on http://localhost:3001
 ```
+
+After changing the library, rebuild and reinstall it into the web app with `npm run analytics:refresh` (in `EcommerceWebApp`).
 
 Requirements: Docker, JDK 21 (Gradle downloads itself via the wrapper), Node.js 20+.
 
@@ -92,12 +98,69 @@ Generated deterministically by `EcommerceDIL/Database/seed-generator/generate-se
 Business rules modelled: free shipping over $75, state sales tax, regional fulfillment-center routing with fallback,
 buy-online-pickup-in-store reservations, loyalty points and tier upgrades, partial/full refunds back to the original tender.
 
+## Shopping-behavior analytics
+
+The storefront records how people shop (searches, including ones with no results, product and list views,
+cart changes, checkout steps, promo codes, purchases) with **EcomAnalyticsLib**, a React/TypeScript library in
+`EcomAnalyticsLib/` (see its README). Events flow:
+
+```
+browser (EcomAnalyticsLib) ──batches──► EcommerceWebApp /api/analytics ──► EcommerceDIL /api/analytics/v1/events ──► Postgres schema "analytics"
+                                         validates, re-scrubs, sets the          dedupes, sessions, searches,
+                                         customer from the session cookie        identity links + backfill
+```
+
+- Tables: `analytics.event`, `web_session`, `search`, `identity_link`, in their own schema with no personal data
+  (customers appear only as `customer_id`). Defined in `EcommerceDIL/Database/03_analytics.sql`.
+- Reports (DIL, internal only): `GET /api/analytics/v1/reports/overview`, `/zero-result-searches`, `/product-funnel`,
+  `/cart-abandonment` (also views `analytics.v_*` for SQL).
+- **Dashboard:** staff see it in the storefront at **`/admin/analytics`** (see *Accounts and roles* below). It shows
+  aggregates only, so it can be demoed on the public site.
+- **Demo history:** `05_analytics_demo_data.sql` adds ~2,600 synthetic sessions over the last 90 days so the dashboard
+  has something to show. Its rows are marked (`anonymous_id` starting `d0000001-`); the file explains how to remove or
+  regenerate them.
+
+## Accounts and roles
+
+Everyone who signs in has a user account (`shop.users`, `Database/04_users.sql`) with one role. Roles are cumulative:
+
+| Role | Who | Permissions |
+|------|-----|-------------|
+| `CUSTOMER` | every customer | `shop.checkout`, `account.view` |
+| `EMPLOYEE` | every store employee | + `analytics.view` (the `/admin/analytics` dashboard) |
+| `ADMIN` | `admin@harborpine.example.com` (demo) | + `users.view`, `users.manage` |
+
+Sign-in is passwordless in this demo: the sign-in page lists demo customers and two staff accounts
+(`admin@harborpine.example.com`, `alexander.robinson.1@harborpine.example.com`). Anyone can open the dashboard that
+way, which is the point of the demo; it is why the dashboard shows aggregates only.
+
+Users and roles are managed in the DIL's Swagger UI (http://localhost:5080/swagger-ui.html, **Users (admin)**):
+`GET /api/admin/v1/users` (filter by `role`, search by email or name), `GET /api/admin/v1/users/{id}` (permissions
+and role history), `GET /api/admin/v1/roles`, and `PUT /api/admin/v1/users/{id}/role` to elevate or lower a role
+(recorded with who and why; the last admin can't be demoted). A change applies on the user's next page load.
+
+**Existing databases:** init scripts only run on a fresh volume, so apply the newer scripts once (each is safe to repeat):
+
+```bash
+docker exec -i ecommerce-demo-db psql -U ecommerce -d ecommerce_demo < EcommerceDIL/Database/03_analytics.sql
+```
+
+```bash
+docker exec -i ecommerce-demo-db psql -U ecommerce -d ecommerce_demo < EcommerceDIL/Database/04_users.sql
+```
+
+```bash
+docker exec -i ecommerce-demo-db psql -U ecommerce -d ecommerce_demo < EcommerceDIL/Database/05_analytics_demo_data.sql
+```
+
 ## Repository layout
 
 ```
 docker-compose.yml          Postgres (+ API and web app with --profile full)
 EcommerceDIL/               Kotlin / Spring Boot 4 REST API (JdbcClient + PostgreSQL JDBC) — see EcommerceDIL/README.md
-  src/main/kotlin/…/web/    WebController, MobileController, InStoreController
-  Database/                 01_schema.sql, 02_seed.sql, seed-generator/
-EcommerceWebApp/            Next.js storefront — see EcommerceWebApp/README.md
+  src/main/kotlin/…/        WebController, MobileController, InStoreController, AnalyticsController, UsersController
+  Database/                 01_schema.sql, 02_seed.sql, 03_analytics.sql, 04_users.sql, 05_analytics_demo_data.sql, seed-generator/
+EcommerceWebApp/            Next.js storefront — see EcommerceWebApp/README.md (Docker build context: repo root)
+EcomAnalyticsLib/           React/TypeScript shopping-analytics library used by the storefront — see EcomAnalyticsLib/README.md
+proxy/                      Hardened nginx in front of the storefront (public deployment)
 ```

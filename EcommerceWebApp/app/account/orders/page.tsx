@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { api } from "@/lib/api";
-import { getCustomerId } from "@/lib/session";
+import { requireCustomerId } from "@/lib/session";
 import { ChannelBadge, Pagination, StatusBadge } from "@/components/ui";
 import { date, fulfillmentLabel, money } from "@/lib/format";
 
@@ -11,8 +10,7 @@ export const metadata: Metadata = { title: "Order history" };
 const FILTERS: [string, string][] = [["", "All"], ["WEB", "🖥️ Website"], ["MOBILE", "📱 App"], ["IN_STORE", "🏬 In store"]];
 
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ page?: string; channel?: string }> }) {
-  const customerId = await getCustomerId();
-  if (!customerId) redirect("/account/login?next=/account/orders");
+  const customerId = await requireCustomerId("/account/orders");
   const { page, channel } = await searchParams;
   const orders = await api.orders(customerId, Number(page) || 1, channel || undefined, 15);
   const href = (p: number, c = channel) => `/account/orders?${new URLSearchParams({ ...(c ? { channel: c } : {}), page: String(p) })}`;

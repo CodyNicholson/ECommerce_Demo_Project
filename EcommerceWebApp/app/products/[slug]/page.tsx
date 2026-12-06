@@ -6,6 +6,7 @@ import { getCustomerId } from "@/lib/session";
 import ProductImage from "@/components/ProductImage";
 import { ProductGrid } from "@/components/ProductCard";
 import { AddToCartButton, WishlistButton } from "@/components/client";
+import { TrackProductView } from "ecom-analytics-lib/react";
 import { Price, SectionHeading, Stars } from "@/components/ui";
 import { date } from "@/lib/format";
 
@@ -39,6 +40,23 @@ export default async function ProductPage({ params, searchParams }: Props) {
 
   return (
     <div className="space-y-14">
+      <TrackProductView
+        product={{
+          productId: product.productId,
+          sku: product.sku,
+          productName: product.name,
+          brand: product.brandName,
+          category: product.categorySlug,
+          listPrice: product.listPrice,
+          salePrice: product.salePrice,
+          price: product.price,
+          inStockOnline: product.inStockOnline,
+          onlineQuantity: product.onlineQuantity,
+          storesWithStock,
+          averageRating: product.averageRating,
+          reviewCount: product.reviewCount,
+        }}
+      />
       <nav className="text-sm text-stone-500">
         <Link href="/products" className="hover:underline">Shop</Link>
         {product.parentCategorySlug && (
@@ -87,7 +105,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
               withQuantity
               product={{ productId: product.productId, slug: product.slug, name: product.name, price: product.price, categorySlug: product.categorySlug, color: product.color, inStockOnline: product.inStockOnline }}
             />
-            <WishlistButton productId={product.productId} initiallySaved={wishlist.some((w) => w.productId === product.productId)} signedIn={!!customerId} />
+            <WishlistButton productId={product.productId} price={product.price} initiallySaved={wishlist.some((w) => w.productId === product.productId)} signedIn={!!customerId} />
           </div>
 
           <div className="mt-6 grid gap-3 rounded-xl border border-stone-200 bg-white p-4 text-sm sm:grid-cols-2">
@@ -201,7 +219,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
       {product.relatedProducts.length > 0 && (
         <section>
           <SectionHeading title={`More in ${product.categoryName}`} href={`/products?category=${product.categorySlug}`} />
-          <ProductGrid products={product.relatedProducts} />
+          <ProductGrid products={product.relatedProducts} list={{ listId: `related:${product.productId}`, listName: "You may also like" }} />
         </section>
       )}
     </div>

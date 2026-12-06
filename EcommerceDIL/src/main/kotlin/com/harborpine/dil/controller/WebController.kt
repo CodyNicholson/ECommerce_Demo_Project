@@ -4,6 +4,8 @@ import com.harborpine.dil.data.CatalogRepository
 import com.harborpine.dil.data.CustomerRepository
 import com.harborpine.dil.data.OrderRepository
 import com.harborpine.dil.data.StoreRepository
+import com.harborpine.dil.data.UserRepository
+import com.harborpine.dil.error.ApiException
 import com.harborpine.dil.model.BrandDto
 import com.harborpine.dil.model.CategoryDto
 import com.harborpine.dil.model.CreateReviewRequest
@@ -19,6 +21,7 @@ import com.harborpine.dil.model.ProductSummaryDto
 import com.harborpine.dil.model.PromotionDto
 import com.harborpine.dil.model.PromotionValidationResult
 import com.harborpine.dil.model.ReviewDto
+import com.harborpine.dil.model.SessionUserDto
 import com.harborpine.dil.model.StoreDto
 import com.harborpine.dil.model.ValidatePromotionRequest
 import com.harborpine.dil.model.WebCheckoutRequest
@@ -53,6 +56,7 @@ class WebController(
     private val customers: CustomerRepository,
     private val orders: OrderRepository,
     private val stores: StoreRepository,
+    private val users: UserRepository,
     private val orderService: OrderService,
 ) {
     // ------------------------------------------------------------ Catalog
@@ -98,6 +102,18 @@ class WebController(
     fun getStores(): List<StoreDto> = stores.getStores()
 
     // ------------------------------------------------------------ Customers
+    @Operation(summary = "Demo sign-in for any account (customer, employee or admin) by email, no password. Returns the role and permissions.")
+    @PostMapping("/users/login")
+    fun userLogin(@RequestBody request: LoginRequest): SessionUserDto = SessionUserDto.from(users.signIn(request.email))
+
+    @Operation(summary = "The signed-in account behind a storefront session: role, permissions and linked customer profile")
+    @GetMapping("/users/{userId:\\d+}")
+    fun sessionUser(@PathVariable userId: Int): SessionUserDto {
+        val user = users.getUser(userId)
+        if (!user.isActive) throw ApiException.notFound("User $userId not found.")
+        return SessionUserDto.from(user)
+    }
+
     @Operation(summary = "Demo sign-in: looks a customer up by email (no password in this demo)")
     @PostMapping("/customers/login")
     fun login(@RequestBody request: LoginRequest): CustomerDto = customers.getCustomerByEmail(request.email)

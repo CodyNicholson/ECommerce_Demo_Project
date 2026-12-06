@@ -3,6 +3,7 @@ import type { ProductSummary } from "@/lib/types";
 import ProductImage from "./ProductImage";
 import { Price, Stars } from "./ui";
 import { AddToCartButton } from "./client";
+import { TrackProductList } from "ecom-analytics-lib/react";
 
 export default function ProductCard({ product }: { product: ProductSummary }) {
   return (
@@ -43,9 +44,18 @@ export default function ProductCard({ product }: { product: ProductSummary }) {
   );
 }
 
-export function ProductGrid({ products }: { products: ProductSummary[] }) {
+export interface ProductListInfo {
+  /** Stable id for impression analytics, e.g. "category:tents", "search", "home:featured". */
+  listId: string;
+  listName?: string;
+  page?: number;
+  sort?: string;
+}
+
+export function ProductGrid({ products, list }: { products: ProductSummary[]; list?: ProductListInfo }) {
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+      {list && <TrackProductList {...list} items={products.map((p) => ({ productId: p.productId, price: p.price }))} />}
       {products.map((p) => (
         <ProductCard key={p.productId} product={p} />
       ))}

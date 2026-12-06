@@ -239,3 +239,69 @@ export interface PromotionValidation {
   discountAmount: number;
   freeShipping: boolean;
 }
+
+// ------------------------------------------------------------------ Accounts and roles
+export type UserRole = "CUSTOMER" | "EMPLOYEE" | "ADMIN";
+export type Permission = "shop.checkout" | "account.view" | "analytics.view" | "users.view" | "users.manage";
+
+/** The signed-in account (DIL `SessionUserDto`). Staff accounts may have no customer profile. */
+export interface SessionUser {
+  userId: number;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  permissions: Permission[];
+  customerId: number | null;
+  employeeId: number | null;
+}
+
+// ------------------------------------------------------------------ Analytics dashboard (DIL AnalyticsOverviewDto)
+export interface AnalyticsOverview {
+  days: number;
+  from: string;
+  to: string;
+  totals: {
+    sessions: number;
+    visitors: number;
+    signedInSessions: number;
+    pageViews: number;
+    productViews: number;
+    searches: number;
+    zeroResultSearches: number;
+    orders: number;
+    revenue: number;
+    averageOrderValue: number | null;
+    conversionRate: number | null;
+    saleOptOutSessions: number;
+  };
+  funnel: { step: string; label: string; sessions: number }[];
+  daily: { day: string; sessions: number; orders: number; revenue: number }[];
+  devices: { deviceType: string; sessions: number }[];
+  topSearches: SearchTerm[];
+  zeroResultSearches: SearchTerm[];
+  topProducts: {
+    productId: number;
+    productName: string;
+    sku: string;
+    viewSessions: number;
+    addSessions: number;
+    purchaseSessions: number;
+    unitsPurchased: number;
+    revenue: number;
+  }[];
+  abandonedCarts: {
+    cartSessions: number;
+    abandoned: number;
+    abandonedValue: number;
+    active: number;
+    abandonmentRate: number | null;
+    recent: { lastSeenAt: string; deviceType: string | null; items: number | null; cartValue: number | null }[];
+  };
+}
+
+export interface SearchTerm {
+  query: string;
+  searches: number;
+  avgResults: number;
+  zeroResultSearches: number;
+}
