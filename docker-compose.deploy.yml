@@ -1,0 +1,175 @@
+# Public deployment of the Harbor & Pine demo behind the Cloudflare tunnel. pipeline-run.sh builds
+# and starts this stack and the cloudflared-tunnel container; the tunnel routes to
+# http://rixus-frontend:80 on tunnel-net. docker-compose.yml stays the local development stack.
+# Secrets come from the git-ignored .env, see .env.example.
+#
+# Network layout: each hop can reach only the next one, and only the proxy is on tunnel-net.
+#
+#   cloudflared ──tunnel-net──► proxy (nginx) ──edge-net──► web (Next.js) ──app-net──► dil (API) ──db-net──► db
+#
+# edge-net, app-net and db-net are internal (no route out to the internet), so a compromised
+# container cannot download tooling or send data out, and the public proxy has no route to the API
+# or to Postgres. The API (including its mobile and in-store routes, Swagger UI and /health) is
+# never published: the browser only talks to the Next.js server through the proxy.
+# Nothing is published on the host except the proxy, on 127.0.0.1 only (a bare "3001:80" would be
+# public, because Docker's iptables rules bypass ufw).
+#
+# Every container runs with no-new-privileges and memory / process limits. All but Postgres drop
+# every Linux capability and run with a read-only root filesystem (writable tmpfs where needed).
+name: ecommerce_demo
+
+services:
+  db:
+    image: postgres:16.6-alpine
+    container_name: ecommerce-demo-prod-db
+    environment:
+      POSTGRES_DB: ecommerce_demo
+      POSTGRES_USER: ecommerce
+      # Required, no fallback: a missing .env must fail instead of starting with a known password
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Schema and seed data load only when the pgdata volume is first created
+      - ./EcommerceDIL/Database/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./EcommerceDIL/Database/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ecommerce -d ecommerce_demo"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+    # The official image starts as root and switches to the postgres user, so it keeps its
+    # default capabilities; it is reachable from the API only.
+    security_opt:
+      - no-new-privileges:true
+    shm_size: 128m
+    mem_limit: 1g
+    pids_limit: 256
+    logging: &logging
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks:
+      - db-net
+
+  dil:
+    build: ./EcommerceDIL
+    image: ecommerce-demo-dil:latest
+    container_name: ecommerce-demo-prod-dil
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://db:5432/ecommerce_demo?currentSchema=shop"
+      SPRING_DATASOURCE_USERNAME: ecommerce
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      # Browsers never call the API (only the Next.js server does), so no origin is allowed
+      APP_CORS_ALLOWED_ORIGINS: "https://cors-disabled.invalid"
+      # Not reachable from outside anyway; switched off as a second line of defence
+      SPRINGDOC_API_DOCS_ENABLED: "false"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "false"
+      SERVER_ERROR_INCLUDE_STACKTRACE: never
+      SERVER_ERROR_INCLUDE_MESSAGE: never
+      JAVA_TOOL_OPTIONS: "-Djava.io.tmpdir=/tmp"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080 && printf \"GET /health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 768m
+    pids_limit: 256
+    logging: *logging
+    networks:
+      - db-net
+      - app-net
+
+  web:
+    build: ./EcommerceWebApp
+    image: ecommerce-demo-web:latest
+    container_name: ecommerce-demo-prod-web
+    # The image's default user is root; the standalone server needs no privileges
+    user: "1000:1000"
+    environment:
+      DIL_API_URL: "http://dil:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -T 5 -O /dev/null http://127.0.0.1:3000/ || exit 1"]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 15s
+    depends_on:
+      dil:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      # Next.js writes its fetch / image cache here
+      - /app/.next/cache:size=64m,uid=1000,gid=1000,mode=0700
+      - /tmp:size=16m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 512m
+    pids_limit: 128
+    logging: *logging
+    networks:
+      - app-net
+      - edge-net
+
+  # Hardened nginx in front of Next.js: real client IP from Cloudflare, rate limits, request size
+  # and method limits, security headers. See proxy/nginx.conf.
+  proxy:
+    build: ./proxy
+    image: ecommerce-demo-proxy:latest
+    # The fixed name the tunnel routes to, shared by every project in this workspace
+    container_name: rixus-frontend
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3001}:80"
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -T 5 -O /dev/null http://127.0.0.1:8081/nginx-health || exit 1"]
+      interval: 10s
+      timeout: 6s
+      retries: 6
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    logging: *logging
+    networks:
+      - edge-net
+      - tunnel-net
+
+volumes:
+  pgdata:
+
+networks:
+  db-net:
+    internal: true
+  app-net:
+    internal: true
+  edge-net:
+    internal: true
+  # Created by pipeline-run.sh; cloudflared-tunnel joins it too
+  tunnel-net:
+    external: true

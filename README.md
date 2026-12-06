@@ -32,6 +32,26 @@ docker compose --profile full up -d --build
 The schema and seed data load automatically the first time the database volume is created.
 To reset the data: `docker compose down -v` and start again.
 
+## Public deployment (Cloudflare tunnel)
+
+`./pipeline-run.sh` (git-ignored, server-only) deploys `docker-compose.deploy.yml` behind the Cloudflare tunnel,
+which routes to `http://rixus-frontend:80` on the `tunnel-net` Docker network. It removes **all** containers on the host.
+
+```
+cloudflared ─tunnel-net─► proxy (nginx, rixus-frontend) ─edge-net─► web (Next.js) ─app-net─► dil (API) ─db-net─► db
+```
+
+- Only the nginx proxy is public. The API (web, mobile and in-store routes) and Postgres are not reachable from the
+  internet or from the proxy; `edge-net`, `app-net` and `db-net` are internal (no route out).
+- The proxy takes the visitor IP from `CF-Connecting-IP` and applies per-IP rate limits (pages 10 r/s, Server Action
+  POSTs 30/min), allows only GET/HEAD/POST, caps request size, adds security headers and marks cookies `Secure`.
+- Containers run non-root with read-only filesystems, no capabilities and memory/process limits (Postgres keeps its
+  default capabilities).
+- Secrets live in the git-ignored `.env` (see `.env.example`): `DB_PASSWORD` is generated on the first deploy;
+  `TUNNEL_TOKEN` is read from the environment, or `.env` as a fallback.
+- Visitors can sign in as any demo customer and place orders. To restore the seed data:
+  `docker compose -f docker-compose.deploy.yml down && docker volume rm ecommerce_demo_pgdata`, then run the pipeline again.
+
 ## Local development
 
 ```bash

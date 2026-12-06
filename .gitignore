@@ -1,3 +1,8 @@
 .DS_Store
 .claude/settings.local.json
 claude_logs/
+# Secrets and local deploy script
+.env
+.env.*
+!.env.example
+pipeline-run.sh
