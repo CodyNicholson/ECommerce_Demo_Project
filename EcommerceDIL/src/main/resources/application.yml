@@ -1,0 +1,37 @@
+# EcommerceDIL - Data Integration Layer for Harbor & Pine Co.
+server:
+  port: 5080
+
+spring:
+  application:
+    name: ecommerce-dil
+  datasource:
+    url: jdbc:postgresql://localhost:5434/ecommerce_demo?currentSchema=shop
+    username: ecommerce
+    password: ecommerce_dev_password
+  mvc:
+    problemdetails:
+      enabled: true   # RFC 7807 error bodies
+
+# Exposes GET /health (same path the previous .NET version used)
+management:
+  endpoints:
+    web:
+      base-path: /
+      exposure:
+        include: health
+
+springdoc:
+  api-docs:
+    path: /openapi/v1.json
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+
+app:
+  cors:
+    allowed-origins: http://localhost:3001
+
+logging:
+  level:
+    com.harborpine.dil: INFO

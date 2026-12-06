@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "EcommerceWebApp",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "EcommerceWebApp", "run", "dev"],
+      "port": 3001
+    },
+    {
+      "name": "EcommerceDIL",
+      "runtimeExecutable": "EcommerceDIL/gradlew",
+      "runtimeArgs": ["-p", "EcommerceDIL", "bootRun"],
+      "port": 5080
+    }
+  ]
+}

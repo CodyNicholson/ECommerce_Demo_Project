@@ -1,0 +1,111 @@
+# Sample requests for the three EcommerceDIL controllers.
+# Run them from IntelliJ IDEA's HTTP client or VS Code (REST Client).
+@base = http://localhost:5080
+@customerId = 414
+@device = 7a1d5d2e-1c2b-4f6a-9e3d-2b8f0c1a9e11
+
+### ================= WEB (EcommerceWebApp) =================
+GET {{base}}/api/web/categories
+
+###
+GET {{base}}/api/web/products?category=outdoor-and-camping&sort=price_asc&page=1&pageSize=12
+
+###
+GET {{base}}/api/web/products?search=headphones&onSale=true
+
+###
+GET {{base}}/api/web/products/best-sellers?limit=5
+
+###
+POST {{base}}/api/web/customers/login
+Content-Type: application/json
+
+{ "email": "sophia.martin@example.com" }
+
+###
+GET {{base}}/api/web/customers/{{customerId}}/orders?page=1&pageSize=5
+
+###
+POST {{base}}/api/web/promotions/validate
+Content-Type: application/json
+
+{ "code": "HOLIDAY2026", "subtotal": 180 }
+
+###
+POST {{base}}/api/web/orders
+Content-Type: application/json
+
+{
+  "customerId": {{customerId}},
+  "items": [ { "productId": 12, "quantity": 1 }, { "productId": 40, "quantity": 2 } ],
+  "fulfillmentType": "SHIP_TO_HOME",
+  "shippingAddressId": null,
+  "shippingAddress": { "recipient": "Sophia Martin", "line1": "996 Harbor Ct", "city": "Chicago", "state": "IL", "postalCode": "60697" },
+  "promoCode": "HOLIDAY2026",
+  "payment": { "method": "CREDIT_CARD", "cardBrand": "Visa", "cardLast4": "4242" }
+}
+
+### ================= MOBILE APP =================
+GET {{base}}/api/mobile/v1/config
+X-App-Version: 4.2.3
+
+###
+POST {{base}}/api/mobile/v1/devices
+Content-Type: application/json
+
+{ "deviceUuid": "{{device}}", "platform": "IOS", "osVersion": "19.1", "appVersion": "4.2.3", "pushToken": "apns_demo_token", "customerId": {{customerId}} }
+
+###
+GET {{base}}/api/mobile/v1/home?customerId={{customerId}}
+
+###
+GET {{base}}/api/mobile/v1/products/scan/812345000399
+
+###
+GET {{base}}/api/mobile/v1/stores/nearby?lat=41.88&lng=-87.63&radiusKm=50
+
+###
+POST {{base}}/api/mobile/v1/orders
+Content-Type: application/json
+
+{
+  "deviceUuid": "{{device}}",
+  "customerId": {{customerId}},
+  "items": [ { "productId": 40, "quantity": 1 } ],
+  "fulfillmentType": "BUY_ONLINE_PICKUP_IN_STORE",
+  "pickupStoreId": 5,
+  "promoCode": "APPONLY15",
+  "payment": { "method": "APPLE_PAY" }
+}
+
+### ================= IN-STORE POS (store 5 = Chicago) =================
+GET {{base}}/api/instore/stores/5
+
+###
+GET {{base}}/api/instore/stores/5/products/812345000399
+
+###
+GET {{base}}/api/instore/stores/5/customers/lookup?email=sophia.martin@example.com
+
+###
+# Use a registerId and employeeId from GET /api/instore/stores/5
+POST {{base}}/api/instore/stores/5/sales
+Content-Type: application/json
+
+{
+  "registerId": 17,
+  "employeeId": 38,
+  "loyaltyNumber": null,
+  "items": [ { "code": "812345000399", "quantity": 1 }, { "productId": 5 } ],
+  "promoCode": "INSTORE5",
+  "payment": { "method": "CASH", "amountTendered": 300 }
+}
+
+###
+GET {{base}}/api/instore/stores/5/pickups
+
+###
+GET {{base}}/api/instore/stores/5/reports/daily
+
+###
+GET {{base}}/api/instore/stores/5/inventory?lowStockOnly=true
