@@ -305,3 +305,41 @@ export interface SearchTerm {
   avgResults: number;
   zeroResultSearches: number;
 }
+
+// ------------------------------------------------------------------ User administration (DIL /api/admin/v1)
+export interface AdminUser {
+  userId: number;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  permissions: Permission[];
+  customerId: number | null;
+  employeeId: number | null;
+  /** Store job title for employees (STORE_MANAGER, CASHIER, …). */
+  employeeRole: string | null;
+  storeName: string | null;
+  isActive: boolean;
+  createdAt: string;
+  roleUpdatedAt: string;
+}
+
+export interface RoleChange {
+  changeId: number;
+  oldRole: UserRole;
+  newRole: UserRole;
+  changedBy: string;
+  reason: string | null;
+  changedAt: string;
+}
+
+export interface AdminUserDetail {
+  user: AdminUser;
+  roleHistory: RoleChange[];
+}
+
+export interface RoleInfo {
+  role: UserRole;
+  description: string;
+  permissions: { key: Permission; description: string }[];
+  userCount: number;
+}

@@ -24,7 +24,9 @@ Set `DIL_API_URL` in `.env.local` to point at a different API (see `.env.example
 | `/account/orders` | Order history across website, app and in-store purchases, filterable by channel |
 | `/account/orders/[orderNumber]` | Items, timeline, shipments + tracking numbers, returns, payments/refunds |
 | `/account/login` | Demo sign-in by email (lists sample customers and staff accounts) |
+| `/admin/users`, `/admin/users/[userId]` | Admins: users with role filter and search, a roles × permissions matrix, each user's profile, permissions and role history, and changing their role |
 | `/admin/analytics` | Staff dashboard (Employee and Admin roles): revenue, conversion, funnel, daily trend, devices, top and zero-result searches, top products, abandoned carts; 7 / 30 / 90 days |
+| `/admin/how-it-works` | Staff (same permission as the dashboard; green **How it works** button on it): a plain-English technical tour with a system diagram, a sequence diagram per flow showing where analytics is captured, privacy rules, and entity-relationship diagrams plus a column reference for all 28 tables |
 | `/stores` | Store locator |
 
 ## Analytics
@@ -50,7 +52,16 @@ request, so a role changed in the DIL's Swagger UI applies on the next page load
   `/account`, and checkout tells them to sign in as a customer.
 - `/admin/analytics` needs `analytics.view`: signed-out visitors go to sign-in, customers see a "staff only" panel.
   It reads the DIL's aggregate `GET /api/analytics/v1/reports/overview`, so no customer data reaches the page.
+- `/admin/users` needs `users.view` (Admin role) and changing a role needs `users.manage`. The `changeUserRole` server
+  action (`app/admin/users/actions.ts`) re-checks the permission itself, records the signed-in admin's email as
+  `changedBy`, and refuses the admin's own account and the demo admin account (`lib/roles.ts` `PROTECTED_ACCOUNTS`),
+  so a visitor on the public demo can't lock the demo admin out. Swagger on the DIL can still change any account.
+- The admin area has tabs for the sections the user may open, and a sign-out link on every page.
 - `/admin` is `noindex` and disallowed in `robots.txt`; events from `/admin` pages are not recorded as shopping behavior.
+- `/admin/how-it-works` is static content: the diagrams are server-rendered SVG (`components/how-it-works/`) built
+  from `lib/how-it-works/`: `flows.ts` (the sequence diagrams' steps), `tables.ts` (table descriptions, groups and
+  diagram layouts) and `schema.ts` (every table's columns and keys, generated from the database). Update these when
+  a flow or the database changes.
 - Demo staff logins: `admin@harborpine.example.com` (Admin) and `alexander.robinson.1@harborpine.example.com` (Employee).
 
 The Docker image is built from the repository root (`docker build -f EcommerceWebApp/Dockerfile .`) so it can include the library.

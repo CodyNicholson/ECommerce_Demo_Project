@@ -4,8 +4,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { api } from "@/lib/api";
 import { can, getSessionUser } from "@/lib/session";
-import { signOut } from "@/app/actions";
 import { TrendChart } from "@/components/admin/TrendChart";
+import { AccessDenied } from "@/components/admin/AccessDenied";
 import { dateTime, money, titleCase } from "@/lib/format";
 import type { AnalyticsOverview, SessionUser } from "@/lib/types";
 
@@ -32,7 +32,7 @@ const share = (part: number, whole: number) => (whole > 0 ? part / whole : null)
 export default async function AnalyticsDashboard({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const user = await getSessionUser();
   if (!user) redirect("/account/login?next=/admin/analytics");
-  if (!can(user, "analytics.view")) return <AccessDenied user={user} />;
+  if (!can(user, "analytics.view")) return <AccessDenied user={user} permission="analytics.view" what="The analytics dashboard" />;
 
   const requested = Number((await searchParams).days);
   const days = (RANGES as readonly number[]).includes(requested) ? requested : 30;
@@ -64,7 +64,15 @@ function Header({ user, days, data }: { user: SessionUser; days: number; data: A
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="text-xs font-medium uppercase tracking-wide text-emerald-800">Staff · Harbor &amp; Pine</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Shopping analytics</h1>
+        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 className="text-3xl font-semibold tracking-tight">Shopping analytics</h1>
+          <Link
+            href="/admin/how-it-works"
+            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+          >
+            <span aria-hidden>📖</span> How it works
+          </Link>
+        </div>
         <p className="mt-1 text-sm text-stone-600">
           Website behavior from EcomAnalyticsLib, last {days} days{data ? ` · updated ${dateTime(data.to)}` : ""}
         </p>
@@ -104,35 +112,14 @@ function RoleCard({ user }: { user: SessionUser }) {
             <li key={p}>{p}</li>
           ))}
         </ul>
-        <p className="mt-2 max-w-60">Roles are managed by admins in the DIL&apos;s Swagger UI (Users (admin) section).</p>
+        {can(user, "users.view") ? (
+          <Link href="/admin/users" className="mt-2 inline-block font-medium text-emerald-800 hover:underline">
+            Manage users &amp; roles →
+          </Link>
+        ) : (
+          <p className="mt-2 max-w-60">Roles are managed by admins.</p>
+        )}
       </details>
-      <form action={signOut} className="mt-3">
-        <button className="text-xs font-medium text-stone-600 underline hover:text-stone-900">Sign out</button>
-      </form>
-    </div>
-  );
-}
-
-function AccessDenied({ user }: { user: SessionUser }) {
-  return (
-    <div className="mx-auto max-w-lg rounded-2xl border border-stone-200 bg-white p-8 text-center">
-      <p className="text-3xl" aria-hidden>
-        🔒
-      </p>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">Staff only</h1>
-      <p className="mt-2 text-sm text-stone-600">
-        You&apos;re signed in as {user.displayName} ({titleCase(user.role)}). The analytics dashboard needs the <code>analytics.view</code>{" "}
-        permission, which comes with the Employee and Admin roles.
-      </p>
-      <p className="mt-2 text-sm text-stone-600">For the demo, sign in with one of the staff accounts on the sign-in page.</p>
-      <div className="mt-6 flex justify-center gap-3">
-        <Link href="/" className="rounded-full border border-stone-300 px-4 py-2 text-sm font-medium hover:border-emerald-700">
-          Back to the store
-        </Link>
-        <form action={signOut}>
-          <button className="rounded-full bg-emerald-900 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Sign out</button>
-        </form>
-      </div>
     </div>
   );
 }

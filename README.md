@@ -116,6 +116,10 @@ browser (EcomAnalyticsLib) ──batches──► EcommerceWebApp /api/analytics
   `/cart-abandonment` (also views `analytics.v_*` for SQL).
 - **Dashboard:** staff see it in the storefront at **`/admin/analytics`** (see *Accounts and roles* below). It shows
   aggregates only, so it can be demoed on the public site.
+- **How it works:** the green **How it works** button on the dashboard opens **`/admin/how-it-works`**, a tour of the
+  whole project for non-technical audiences: a system diagram of the web app, analytics library, DIL and database, a
+  sequence diagram for each flow (browse, product, cart, sign-in, checkout, the event pipeline, the dashboard, role
+  changes) marking where analytics is captured, the privacy rules, and diagrams of every database table.
 - **Demo history:** `05_analytics_demo_data.sql` adds ~2,600 synthetic sessions over the last 90 days so the dashboard
   has something to show. Its rows are marked (`anonymous_id` starting `d0000001-`); the file explains how to remove or
   regenerate them.
@@ -127,14 +131,18 @@ Everyone who signs in has a user account (`shop.users`, `Database/04_users.sql`)
 | Role | Who | Permissions |
 |------|-----|-------------|
 | `CUSTOMER` | every customer | `shop.checkout`, `account.view` |
-| `EMPLOYEE` | every store employee | + `analytics.view` (the `/admin/analytics` dashboard) |
+| `EMPLOYEE` | every store employee | + `analytics.view` (the `/admin/analytics` dashboard and `/admin/how-it-works`) |
 | `ADMIN` | `admin@harborpine.example.com` (demo) | + `users.view`, `users.manage` |
 
 Sign-in is passwordless in this demo: the sign-in page lists demo customers and two staff accounts
 (`admin@harborpine.example.com`, `alexander.robinson.1@harborpine.example.com`). Anyone can open the dashboard that
 way, which is the point of the demo; it is why the dashboard shows aggregates only.
 
-Users and roles are managed in the DIL's Swagger UI (http://localhost:5080/swagger-ui.html, **Users (admin)**):
+Admins manage users in the storefront at **`/admin/users`**: filter and search users, see what each role grants, open a
+user to see their role history and elevate or lower their role. Changes are audited with the admin's email. On the
+public demo the demo admin account itself can't be changed there, so nobody can lock the demo out.
+
+The same is available in the DIL's Swagger UI (http://localhost:5080/swagger-ui.html, **Users (admin)**):
 `GET /api/admin/v1/users` (filter by `role`, search by email or name), `GET /api/admin/v1/users/{id}` (permissions
 and role history), `GET /api/admin/v1/roles`, and `PUT /api/admin/v1/users/{id}/role` to elevate or lower a role
 (recorded with who and why; the last admin can't be demoted). A change applies on the user's next page load.

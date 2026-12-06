@@ -13,6 +13,10 @@ import type {
   PromotionValidation,
   Review,
   SessionUser,
+  AdminUser,
+  AdminUserDetail,
+  RoleInfo,
+  UserRole,
   AnalyticsOverview,
   Store,
 } from "./types";
@@ -22,6 +26,7 @@ import type {
 const BASE_URL = process.env.DIL_API_URL ?? "http://localhost:5080";
 const WEB_PREFIX = "/api/web/v1";
 const ANALYTICS_PREFIX = "/api/analytics/v1";
+const ADMIN_PREFIX = "/api/admin/v1";
 
 export class ApiError extends Error {
   constructor(
@@ -103,4 +108,12 @@ export const api = {
     dil<{ received: number; stored: number; duplicates: number }>("/events", { method: "POST", body: JSON.stringify(batch) }, ANALYTICS_PREFIX),
   /** Aggregates for the staff dashboard; search terms need at least two sessions before they are shown. */
   analyticsOverview: (days: number) => dil<AnalyticsOverview>(`/reports/overview${qs({ days })}`, undefined, ANALYTICS_PREFIX),
+
+  // User administration. Callers must check the session user's users.view / users.manage permission first.
+  adminUsers: (q: { role?: UserRole; search?: string; page?: number; pageSize?: number }) =>
+    dil<PagedResult<AdminUser>>(`/users${qs({ ...q })}`, undefined, ADMIN_PREFIX),
+  adminUser: (userId: number) => dil<AdminUserDetail>(`/users/${userId}`, undefined, ADMIN_PREFIX),
+  adminRoles: () => dil<RoleInfo[]>("/roles", undefined, ADMIN_PREFIX),
+  changeUserRole: (userId: number, body: { role: UserRole; changedBy: string; reason?: string }) =>
+    dil<AdminUserDetail>(`/users/${userId}/role`, { method: "PUT", body: JSON.stringify(body) }, ADMIN_PREFIX),
 };
