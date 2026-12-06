@@ -1,4 +1,4 @@
-package com.harborpine.dil.web
+package com.harborpine.dil.controller
 
 import com.harborpine.dil.data.CatalogRepository
 import com.harborpine.dil.data.CustomerRepository
@@ -54,7 +54,7 @@ import java.util.UUID
  * for push notifications, a single "home" call, barcode scanning, store locator and order tracking.
  */
 @RestController
-@RequestMapping("/api/mobile/v1", produces = [MediaType.APPLICATION_JSON_VALUE])
+@RequestMapping(ApiRoutes.MOBILE_V1, produces = [MediaType.APPLICATION_JSON_VALUE])
 @Tag(name = "Mobile app")
 class MobileController(
     private val catalog: CatalogRepository,
@@ -201,6 +201,6 @@ class MobileController(
     @PostMapping("/orders")
     fun placeOrder(@RequestBody request: MobileCheckoutRequest): ResponseEntity<OrderDetailDto> {
         val order = orderService.placeMobileOrder(request)
-        return ResponseEntity.created(URI.create("/api/mobile/v1/customers/${request.customerId}/orders/${order.orderNumber}")).body(order)
+        return ResponseEntity.created(URI.create("${ApiRoutes.MOBILE_V1}/customers/${request.customerId}/orders/${order.orderNumber}")).body(order)
     }
 }

@@ -5,34 +5,34 @@
 @device = 7a1d5d2e-1c2b-4f6a-9e3d-2b8f0c1a9e11
 
 ### ================= WEB (EcommerceWebApp) =================
-GET {{base}}/api/web/categories
+GET {{base}}/api/web/v1/categories
 
 ###
-GET {{base}}/api/web/products?category=outdoor-and-camping&sort=price_asc&page=1&pageSize=12
+GET {{base}}/api/web/v1/products?category=outdoor-and-camping&sort=price_asc&page=1&pageSize=12
 
 ###
-GET {{base}}/api/web/products?search=headphones&onSale=true
+GET {{base}}/api/web/v1/products?search=headphones&onSale=true
 
 ###
-GET {{base}}/api/web/products/best-sellers?limit=5
+GET {{base}}/api/web/v1/products/best-sellers?limit=5
 
 ###
-POST {{base}}/api/web/customers/login
+POST {{base}}/api/web/v1/customers/login
 Content-Type: application/json
 
 { "email": "sophia.martin@example.com" }
 
 ###
-GET {{base}}/api/web/customers/{{customerId}}/orders?page=1&pageSize=5
+GET {{base}}/api/web/v1/customers/{{customerId}}/orders?page=1&pageSize=5
 
 ###
-POST {{base}}/api/web/promotions/validate
+POST {{base}}/api/web/v1/promotions/validate
 Content-Type: application/json
 
 { "code": "HOLIDAY2026", "subtotal": 180 }
 
 ###
-POST {{base}}/api/web/orders
+POST {{base}}/api/web/v1/orders
 Content-Type: application/json
 
 {
@@ -79,17 +79,17 @@ Content-Type: application/json
 }
 
 ### ================= IN-STORE POS (store 5 = Chicago) =================
-GET {{base}}/api/instore/stores/5
+GET {{base}}/api/instore/v1/stores/5
 
 ###
-GET {{base}}/api/instore/stores/5/products/812345000399
+GET {{base}}/api/instore/v1/stores/5/products/812345000399
 
 ###
-GET {{base}}/api/instore/stores/5/customers/lookup?email=sophia.martin@example.com
+GET {{base}}/api/instore/v1/stores/5/customers/lookup?email=sophia.martin@example.com
 
 ###
-# Use a registerId and employeeId from GET /api/instore/stores/5
-POST {{base}}/api/instore/stores/5/sales
+# Use a registerId and employeeId from GET /api/instore/v1/stores/5
+POST {{base}}/api/instore/v1/stores/5/sales
 Content-Type: application/json
 
 {
@@ -102,10 +102,10 @@ Content-Type: application/json
 }
 
 ###
-GET {{base}}/api/instore/stores/5/pickups
+GET {{base}}/api/instore/v1/stores/5/pickups
 
 ###
-GET {{base}}/api/instore/stores/5/reports/daily
+GET {{base}}/api/instore/v1/stores/5/reports/daily
 
 ###
-GET {{base}}/api/instore/stores/5/inventory?lowStockOnly=true
+GET {{base}}/api/instore/v1/stores/5/inventory?lowStockOnly=true

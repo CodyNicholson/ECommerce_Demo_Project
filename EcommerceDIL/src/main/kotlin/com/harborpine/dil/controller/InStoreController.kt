@@ -1,4 +1,4 @@
-package com.harborpine.dil.web
+package com.harborpine.dil.controller
 
 import com.harborpine.dil.data.CustomerRepository
 import com.harborpine.dil.data.OrderRepository
@@ -41,7 +41,7 @@ import java.time.LocalDate
  * buy-online-pickup-in-store hand-offs and end-of-day reporting.
  */
 @RestController
-@RequestMapping("/api/instore/stores/{storeId:\\d+}", produces = [MediaType.APPLICATION_JSON_VALUE])
+@RequestMapping("${ApiRoutes.INSTORE_V1}/stores/{storeId:\\d+}", produces = [MediaType.APPLICATION_JSON_VALUE])
 @Tag(name = "In-store POS")
 class InStoreController(
     private val customers: CustomerRepository,
@@ -83,7 +83,7 @@ class InStoreController(
     @PostMapping("/sales")
     fun recordSale(@PathVariable storeId: Int, @RequestBody request: InStoreSaleRequest): ResponseEntity<ReceiptDto> {
         val receipt = orderService.recordInStoreSale(storeId, request)
-        return ResponseEntity.created(URI.create("/api/instore/stores/$storeId/orders/${receipt.order.orderNumber}")).body(receipt)
+        return ResponseEntity.created(URI.create("${ApiRoutes.INSTORE_V1}/stores/$storeId/orders/${receipt.order.orderNumber}")).body(receipt)
     }
 
     @Operation(summary = "Transactions rung up at this store, optionally for one local calendar day (yyyy-MM-dd)")

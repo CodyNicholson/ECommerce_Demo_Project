@@ -31,7 +31,7 @@ export class ApiError extends Error {
 async function dil<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${BASE_URL}/api/web${path}`, {
+    res = await fetch(`${BASE_URL}/api/web/v1${path}`, {
       ...init,
       cache: "no-store",
       headers: { "Content-Type": "application/json", Accept: "application/json", ...init?.headers },

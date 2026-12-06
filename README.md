@@ -4,9 +4,9 @@ A realistic, end-to-end retail demo for a fictional company that sells through *
 
 | Point of sale | Client | API surface (EcommerceDIL) |
 |---|---|---|
-| 🖥️ Website | **EcommerceWebApp** (Next.js 16 + React 19) | `WebController` → `/api/web/*` |
+| 🖥️ Website | **EcommerceWebApp** (Next.js 16 + React 19) | `WebController` → `/api/web/v1/*` |
 | 📱 Mobile app (iOS / Android) | *not built — backend only* | `MobileController` → `/api/mobile/v1/*` |
-| 🏬 Physical stores (POS registers) | *register software not built — backend only* | `InStoreController` → `/api/instore/stores/{storeId}/*` |
+| 🏬 Physical stores (POS registers) | *register software not built — backend only* | `InStoreController` → `/api/instore/v1/stores/{storeId}/*` |
 
 ```
  EcommerceWebApp (Next.js, :3001) ──┐

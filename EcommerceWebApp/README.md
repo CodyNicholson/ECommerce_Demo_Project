@@ -1,7 +1,7 @@
 # EcommerceWebApp — Harbor & Pine storefront
 
 Next.js 16 (App Router, React 19, Tailwind CSS 4) storefront for the **website** point of sale.
-All data comes from the EcommerceDIL `WebController` (`/api/web/*`); the browser never calls the API directly —
+All data comes from the EcommerceDIL `WebController` (`/api/web/v1/*`); the browser never calls the API directly —
 server components and server actions do (see `lib/api.ts`).
 
 ```bash

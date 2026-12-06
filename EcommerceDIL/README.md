@@ -20,7 +20,10 @@ Sample requests for every channel: [EcommerceDIL.http](EcommerceDIL.http).
 
 ## Controllers
 
-### `WebController` — `/api/web` (used by EcommerceWebApp)
+Every controller is versioned in its path: `/api/{channel}/v{n}`. The base paths live in `controller/ApiRoutes.kt`;
+a breaking change gets a new version beside the old one, so clients that haven't updated keep working.
+
+### `WebController` — `/api/web/v1` (used by EcommerceWebApp)
 | Method | Route | Purpose |
 |---|---|---|
 | GET | `categories`, `brands` | Category tree with counts, brands |
@@ -36,7 +39,7 @@ Sample requests for every channel: [EcommerceDIL.http](EcommerceDIL.http).
 | POST | `promotions/validate`, `orders` | Promo check and checkout (ship-to-home or store pickup) |
 
 ### `MobileController` — `/api/mobile/v1` (for the iOS / Android app)
-Versioned route and compact `MobileProductCardDto` payloads.
+Compact `MobileProductCardDto` payloads.
 | Method | Route | Purpose |
 |---|---|---|
 | GET | `config` | Remote config: forced upgrade (via `X-App-Version`), feature flags, shipping rules |
@@ -50,7 +53,7 @@ Versioned route and compact `MobileProductCardDto` payloads.
 | GET/PUT/DELETE | `customers/{id}/wishlist[/{productId}]` | Wishlist |
 | POST | `promotions/validate`, `orders` | App checkout (Apple Pay / Google Pay / card / PayPal); device must be registered |
 
-### `InStoreController` — `/api/instore/stores/{storeId}` (for store registers)
+### `InStoreController` — `/api/instore/v1/stores/{storeId}` (for store registers)
 | Method | Route | Purpose |
 |---|---|---|
 | GET | `` | Store profile, registers and staff (register boot-up) |
@@ -73,7 +76,7 @@ build.gradle.kts                      Dependencies and Kotlin / Java toolchain s
 src/main/resources/application.yml   Port, datasource, CORS origins, OpenAPI paths, /health
 src/main/kotlin/com/harborpine/dil/
   EcommerceDilApplication.kt          Entry point (runs in UTC)
-  web/                                WebController, MobileController, InStoreController
+  controller/                         WebController, MobileController, InStoreController, ApiRoutes (versioned base paths)
   data/                               CatalogRepository, CustomerRepository, OrderRepository, StoreRepository (SQL via JdbcClient)
   service/OrderService.kt             Shared checkout pipeline (pricing, promos, tax, fulfillment routing, inventory, payments, loyalty) and returns
   model/Dtos.kt                       Request/response contracts

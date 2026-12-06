@@ -1,4 +1,4 @@
-// Shapes returned by the EcommerceDIL web controller (/api/web/*).
+// Shapes returned by the EcommerceDIL web controller (/api/web/v1/*).
 
 export interface PagedResult<T> {
   items: T[];

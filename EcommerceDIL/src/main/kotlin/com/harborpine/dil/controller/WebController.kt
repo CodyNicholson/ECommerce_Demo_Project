@@ -1,4 +1,4 @@
-package com.harborpine.dil.web
+package com.harborpine.dil.controller
 
 import com.harborpine.dil.data.CatalogRepository
 import com.harborpine.dil.data.CustomerRepository
@@ -46,7 +46,7 @@ import java.net.URI
  * Full catalog browsing with rich product pages, customer accounts, order history and checkout.
  */
 @RestController
-@RequestMapping("/api/web", produces = [MediaType.APPLICATION_JSON_VALUE])
+@RequestMapping(ApiRoutes.WEB_V1, produces = [MediaType.APPLICATION_JSON_VALUE])
 @Tag(name = "Web storefront")
 class WebController(
     private val catalog: CatalogRepository,
@@ -145,6 +145,6 @@ class WebController(
     @PostMapping("/orders")
     fun placeOrder(@RequestBody request: WebCheckoutRequest): ResponseEntity<OrderDetailDto> {
         val order = orderService.placeWebOrder(request)
-        return ResponseEntity.created(URI.create("/api/web/customers/${request.customerId}/orders/${order.orderNumber}")).body(order)
+        return ResponseEntity.created(URI.create("${ApiRoutes.WEB_V1}/customers/${request.customerId}/orders/${order.orderNumber}")).body(order)
     }
 }
